@@ -69,6 +69,7 @@ small{font-size:13px}
 .card svg{position:absolute;inset:6px 6px 22px;width:calc(100% - 12px);height:calc(100% - 28px)}
 .card.face{background:var(--card);color:var(--cardink);box-shadow:0 2px 8px #0008}
 .card.face.wf{background:#f1d9d6}
+.card.face.gh{background:#dfe8ec}
 .card.back{background:#26313a;box-shadow:inset 0 0 0 3px #3b4a55,0 2px 8px #0008;color:var(--moon)}
 .card.back svg{inset:6px}
 .card.gone{background:transparent;border:1px dashed var(--line);box-shadow:none;color:var(--dim);font-weight:400;justify-content:center}
@@ -140,7 +141,10 @@ button.card{cursor:pointer}
   <div class="lobbyBody">
     <div class="panel">
       <h2>遊ぶ</h2>
-      <label>議論時間 <select id="secs"><option value="150" selected>2分30秒（標準）</option><option value="180">3分</option><option value="240">4分</option><option value="90">1分30秒</option></select></label>
+      <div class="row">
+        <label>情報交換 <select id="secs"><option value="150" selected>2分30秒（標準）</option><option value="180">3分</option><option value="240">4分</option><option value="90">1分30秒</option></select></label>
+        <label>特殊役職 <select id="special"><option value="gh" selected>幽霊</option><option value="fl">愚者</option><option value="">なし</option></select></label>
+      </div>
       <div class="row"><button class="pri" id="bLocal">同じ端末で向かい合って遊ぶ</button></div>
       <p class="muted"><small>画面を上下に分け、上半分は向かいの人向けに反転します。自分の情報は「自分の画面を開く」で表示し、相手に見られないようにしてください。</small></p>
       <div id="online">
@@ -148,29 +152,35 @@ button.card{cursor:pointer}
         <div class="row"><button id="bHost">部屋を作る</button></div>
         <div class="row"><input id="code" placeholder="部屋コード" maxlength="6" autocomplete="off" aria-label="部屋コード" style="width:9em;text-transform:uppercase"><button id="bJoin">参加する</button></div>
         <div id="netMsg" class="muted" aria-live="polite"></div>
+        <p class="muted"><small>部屋を作った人の設定（時間・特殊役職）で遊びます。通話しながら遊ぶのがおすすめです。</small></p>
       </div>
       <p id="noOnline" class="muted hide"><small>この画面ではオンライン対戦を使えません（通信が制限された環境です）。ファイルを通常のブラウザで開くと使えます。</small></p>
     </div>
     <div class="panel rules">
       <h2>ルール</h2>
-      <p>役職カード8枚から1枚ずつ引き、自分だけが見ます。残り6枚は裏向きで場に置きます。</p>
+      <p>山札は生存者3・人間不信2・人狼2に、特殊役職（幽霊か愚者）を1枚加えた7〜8枚です。各自1枚引いたものが自分の役職になります。さらに情報カードを1枚ずつ手札に配り、残りは山札にします。</p>
       <div class="roleList" id="roleList"></div>
-      <h3>議論（2分30秒）</h3>
+      <h3>情報交換（2分30秒）</h3>
       <ul>
-        <li>自分の役職を相手に宣言してかまいません。本当でもウソでもOK。役職カードは見せられません。</li>
-        <li>各自コマを2個持ちます。<b>コマ1個</b>で場のカードを1枚引いて見られます（自分の前に置かれ、相手には中身が見えません）。</li>
-        <li>相手が引いたカードを「見せて」と頼めます。相手は断れます。見せてもらえたらコマを1個使います。断られたら消費しません。</li>
+        <li>役職や手札を自由に話します。本当でもウソでもOK。役職カードは見せることも渡すこともできません。</li>
+        <li>各自トークンを2個持ちます。<b>自分の手札が1枚以下</b>のとき、トークン1個で次のどちらかができます。
+          <ul><li><b>山札から1枚引く</b></li><li><b>相手に「1枚ください」と頼む</b>：相手は渡すカードを選んで渡すか、断ります。断られたらトークンは減りません。</li></ul></li>
+        <li>手札が2枚になると、トークンが残っていても何もできません。</li>
+        <li>二人とも「決断へ進む」を押せば、時間前でも次へ進みます。</li>
       </ul>
-      <h3>行動</h3>
-      <p>議論後、行動カードの表か裏を選びます。表は人間なら「留まる」・人狼なら「襲撃する」、裏は人間なら「立ち去る」・人狼なら「見逃す」です。</p>
+      <h3>決断（30秒）</h3>
+      <p>決断カードの表か裏を選びます。表は人間なら「留まる」・人狼なら「襲撃する」、裏は人間なら「立ち去る」・人狼なら「見逃す」。幽霊は「留まる」しか選べません。</p>
       <h3>勝敗</h3>
       <table class="rtab">
         <tr><th>組み合わせ</th><th>結果</th></tr>
         <tr><td>人間 × 人間</td><td>二人とも留まれば二人とも勝ち。それ以外は二人とも負け</td></tr>
         <tr><td>人間 × 人狼</td><td>人間が留まり人狼が襲撃したときだけ人狼の勝ち。それ以外は人間の勝ち</td></tr>
         <tr><td>人狼 × 人狼</td><td>二人とも見逃せば二人とも勝ち。それ以外は二人とも負け</td></tr>
+        <tr><td>幽霊 × 人間</td><td>人間が立ち去れば幽霊の勝ち。留まれば人間の勝ち</td></tr>
+        <tr><td>幽霊 × 人狼</td><td>人狼が襲撃すれば幽霊の勝ち。見逃せば人狼の勝ち</td></tr>
       </table>
-      <p class="muted"><small>このゲームは、Tea Party（ギユ・ゆり）による二人用人狼『疑心暗鬼の小屋』のルールを参考にした非公式のファンメイドです。公式とは関係ありません。ルールは公開されている紹介・インスト情報をもとにしています。本物のゲームは <a href="https://booth.pm/ja/items/2010910" style="color:var(--moon)">BOOTH</a> で購入できます。</small></p>
+      <p class="muted"><small>次の点は情報が見つからなかったため、このページ独自の取り決めです：渡すカードは頼まれた側が選ぶ／愚者の能力／決断の時間切れで未選択ならランダム（幽霊は留まる）／幽霊×人狼で見逃した場合の結果。</small></p>
+      <p class="muted"><small>このゲームは、Tea Party（ギユ・ゆり）による二人用人狼『疑心暗鬼の小屋』と、そのデジタル版『ギシンアンキ～二人用人狼～』のルールを参考にした非公式のファンメイドです。公式とは関係ありません。本物のボードゲームは <a href="https://booth.pm/ja/items/2010910" style="color:var(--moon)">BOOTH</a> で購入できます。</small></p>
     </div>
   </div>
 </section>
@@ -181,88 +191,127 @@ button.card{cursor:pointer}
 <script>
 {
 const ROLES = {
-  sv:{n:'生存者',team:'h',d:'能力なし。'},
-  wf:{n:'人狼',team:'w',d:'能力なし。'},
-  ds:{n:'人間不信',team:'h',d:'相手が引いたカードを見られない（見せてと頼めない）。自分が引いたカードも見せられず、頼まれたら必ず断る。'},
-  fl:{n:'愚者',team:'h',d:'双方のコマが尽き、それまでに見せ合いが一度もなければ、正体を明かして場の残り2枚のどちらかと必ず交換する。'}
+  sv:{n:'生存者',team:'h',d:'特別な能力はありません。'},
+  wf:{n:'人狼',team:'w',d:'特別な能力はありません。'},
+  ds:{n:'人間不信',team:'h',d:'相手に「ください」と頼めない。頼まれたら必ず断る。'},
+  gh:{n:'幽霊',team:'g',d:'人間でも人狼でもない。決断は「留まる」しか選べない。'},
+  fl:{n:'愚者',team:'h',d:'双方とも行動（引く・ください）ができなくなるか情報交換が終わった時点で、カードの受け渡しが一度もなければ、正体を明かして山札の1枚と必ず交換する（交換後の役職になる）。'}
 };
-const GOAL = {h:'相手が人間なら二人で留まる。相手が人狼なら立ち去る。',w:'人間の相手には襲撃する。相手も人狼なら二人で見逃す。'};
-const ACT = {h:{f:'留まる',b:'立ち去る'},w:{f:'襲撃する',b:'見逃す'}};
+const GOAL = {
+  h:'相手が人間なら二人で留まる。相手が人狼なら立ち去る。',
+  w:'人間の相手には襲撃する。相手も人狼なら二人で見逃す。',
+  g:'人間に「立ち去る」を、人狼に「襲撃する」を選ばせる。'
+};
+const ACT = {h:{f:'留まる',b:'立ち去る'},w:{f:'襲撃する',b:'見逃す'},g:{f:'留まる',b:'留まる'}};
+const TEAMN = {h:'人間',w:'人狼',g:'幽霊'};
 const team = r => ROLES[r].team;
+const CHOOSE_MS = 30000;
 
 const ICON = {
   sv:'<svg viewBox="0 0 60 70"><circle cx="30" cy="16" r="10" fill="#3a2a24"/><path d="M12 66 Q14 32 30 30 Q46 32 48 66Z" fill="#3a2a24"/><rect x="40" y="38" width="10" height="14" rx="2" fill="#e0a43c"/><path d="M45 34 V38" stroke="#3a2a24" stroke-width="2"/></svg>',
   wf:'<svg viewBox="0 0 60 70"><path d="M10 10 L22 28 L38 28 L50 10 L48 36 Q46 54 30 64 Q14 54 12 36Z" fill="#3a2422"/><path d="M20 38 L27 42 M40 38 L33 42" stroke="#d23a44" stroke-width="3" stroke-linecap="round"/><path d="M24 54 L30 58 L36 54" stroke="#efe9df" stroke-width="2" fill="none"/></svg>',
   ds:'<svg viewBox="0 0 60 70"><path d="M6 35 Q30 10 54 35 Q30 60 6 35Z" fill="none" stroke="#3a2a24" stroke-width="3"/><circle cx="30" cy="35" r="8" fill="#3a2a24"/><path d="M10 12 L50 58" stroke="#d23a44" stroke-width="4" stroke-linecap="round"/></svg>',
+  gh:'<svg viewBox="0 0 60 70"><path d="M12 64 V30 Q12 8 30 8 Q48 8 48 30 V64 L42 58 L36 64 L30 58 L24 64 L18 58Z" fill="#8fa6b3"/><circle cx="23" cy="30" r="4" fill="#231816"/><circle cx="37" cy="30" r="4" fill="#231816"/><ellipse cx="30" cy="42" rx="4" ry="5" fill="#231816"/></svg>',
   fl:'<svg viewBox="0 0 60 70"><path d="M8 44 Q14 18 30 30 Q46 18 52 44Z" fill="#7a3550"/><path d="M30 30 Q28 12 18 8 M30 30 Q34 12 44 10" stroke="#7a3550" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="18" cy="8" r="4" fill="#e0a43c"/><circle cx="44" cy="10" r="4" fill="#e0a43c"/><rect x="8" y="44" width="44" height="8" rx="3" fill="#3a2a24"/><path d="M22 58 Q30 64 38 58" stroke="#3a2a24" stroke-width="3" fill="none"/></svg>',
   back:'<svg viewBox="0 0 60 84"><circle cx="38" cy="26" r="11" fill="#cfe0ea"/><circle cx="43" cy="22" r="10" fill="#26313a"/><path d="M6 78 L16 46 L26 78Z M22 78 L32 52 L42 78Z M36 78 L46 44 L56 78Z" fill="#3b4a55"/></svg>'
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cardFace = (r, cls='', extra='') => `<div class="card face ${r} ${cls}" ${extra}>${ICON[r]}<span class="lab">${ROLES[r].n}</span></div>`;
+const cardFace = (r, cls='', extra='', tag='div') => `<${tag} class="card face ${r} ${cls}" ${extra}>${ICON[r]}<span class="lab">${ROLES[r].n}</span></${tag}>`;
 const cardBack = (lab='', cls='', tag='div', extra='') => `<${tag} class="card back ${cls}" ${extra}>${ICON.back}<span class="lab">${lab}</span></${tag}>`;
 
-document.getElementById('roleList').innerHTML = [['sv',3],['wf',2],['ds',2],['fl',1]].map(([r,n]) =>
-  `<div><div class="mini">${cardFace(r,'','style="width:42px;font-size:0"')}</div><span><b>${ROLES[r].n}</b> ×${n}<br><small class="muted">${r==='wf'?'人狼':'人間'}</small></span></div>`).join('') +
-  `<p style="grid-column:1/-1;margin:4px 0"><small><b>人間不信</b>：${ROLES.ds.d}<br><b>愚者</b>：${ROLES.fl.d}</small></p>`;
+function renderRoleList(){
+  const sp = document.getElementById('special').value;
+  const list = [['sv',3],['ds',2],['wf',2]].concat(sp ? [[sp,1]] : []);
+  document.getElementById('roleList').innerHTML = list.map(([r,n]) =>
+    `<div><div class="mini">${cardFace(r,'','style="width:42px;font-size:0"')}</div><span><b>${ROLES[r].n}</b> ×${n}<br><small class="muted">${TEAMN[team(r)]}</small></span></div>`).join('') +
+    `<p style="grid-column:1/-1;margin:4px 0"><small><b>人間不信</b>：${ROLES.ds.d}${sp?`<br><b>${ROLES[sp].n}</b>：${ROLES[sp].d}`:''}</small></p>`;
+}
+renderRoleList();
+document.getElementById('special').addEventListener('change', renderRoleList);
 
 /* ---------- engine (authoritative) ---------- */
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
-function newGame(prev, secs){
-  const d = shuffle(['sv','sv','sv','wf','wf','ds','ds','fl']);
+function newGame(prev, opt){
+  const sp = opt.sp;
+  const d = shuffle(['sv','sv','sv','ds','ds','wf','wf'].concat(sp ? [sp] : [])).map((r,id) => ({id, r, k:[false,false]}));
+  const roles = [d.shift().r, d.shift().r];
+  const hand = [[d.shift()],[d.shift()]];
+  hand[0][0].k[0] = true; hand[1][0].k[1] = true;
   return {
-    phase:'discuss', secs, endsAt:Date.now()+secs*1000, round:(prev?.round||0)+1,
+    v:2, opt, phase:'discuss', endsAt:Date.now()+opt.secs*1000, chooseEnds:0, round:(prev?.round||0)+1,
     score: prev?.score || [0,0],
-    field: d.slice(2).map(r => ({r, by:-1, up:false})),
-    p: [0,1].map(i => ({role:d[i], start:d[i], tok:2, seen:[], choice:null, ready:false, fooled:false})),
-    req:null, shown:false, foolSeat:-1, log:[], res:null
+    deck:d, hand, up:[],
+    p: [0,1].map(i => ({role:roles[i], start:roles[i], tok:2, choice:null, ready:false, fooled:false})),
+    req:null, given:false, foolSeat:-1, log:[], res:null
   };
 }
-function checkFool(g){
-  if (g.shown || g.foolSeat >= 0 || g.p[0].tok || g.p[1].tok) return;
+const stuck = (g, s) => g.p[s].tok<1 || g.hand[s].length>=2 || (!g.deck.length && (!g.hand[1-s].length || g.p[s].role==='ds'));
+function checkFool(g, force){
+  if (g.given || g.foolSeat >= 0 || !g.deck.length) return;
+  if (!force && !(stuck(g,0) && stuck(g,1))) return;
   const s = g.p.findIndex(p => p.role === 'fl' && !p.fooled);
   if (s >= 0) { g.foolSeat = s; g.log.push({s, k:'foolwait'}); }
 }
-function toChoose(g){ if (g.phase !== 'discuss') return; g.phase = 'choose'; g.req = null; g.p.forEach(p => p.ready = false); g.log.push({k:'choose'}); }
+function toChoose(g){
+  if (g.phase !== 'discuss') return;
+  checkFool(g, true);
+  g.phase = 'choose'; g.req = null; g.chooseEnds = Date.now() + CHOOSE_MS;
+  g.p.forEach(p => { p.ready = false; if (p.role === 'gh') p.choice = 'f'; });
+  g.log.push({k:'choose'});
+}
 function judge(g){
   const t = g.p.map(p => team(p.role)), c = g.p.map(p => p.choice);
-  let w;
-  if (t[0]==='h' && t[1]==='h') { const ok = c[0]==='f' && c[1]==='f'; w = [ok,ok]; }
+  let w = [];
+  const gi = t.indexOf('g');
+  if (gi >= 0) {
+    const o = 1-gi; const ghostWin = t[o]==='h' ? c[o]==='b' : t[o]==='w' ? c[o]==='f' : false;
+    w[gi] = ghostWin; w[o] = !ghostWin;
+  }
+  else if (t[0]==='h' && t[1]==='h') { const ok = c[0]==='f' && c[1]==='f'; w = [ok,ok]; }
   else if (t[0]==='w' && t[1]==='w') { const ok = c[0]==='b' && c[1]==='b'; w = [ok,ok]; }
-  else { const h = t[0]==='h'?0:1, wo = 1-h; const wolfWin = c[h]==='f' && c[wo]==='f'; w=[]; w[h]=!wolfWin; w[wo]=wolfWin; }
+  else { const h = t[0]==='h'?0:1, wo = 1-h; const wolfWin = c[h]==='f' && c[wo]==='f'; w[h]=!wolfWin; w[wo]=wolfWin; }
   g.res = w; g.phase = 'result';
   w.forEach((x,i) => { if (x) g.score[i]++; });
 }
+const canAct = (g, s) => g.phase==='discuss' && g.p[s].tok>=1 && g.hand[s].length<=1 && g.foolSeat<0 && !(g.req && g.req.from===s);
 // returns true if state changed
 function act(g, s, a){
   const me = g.p[s], o = 1-s, op = g.p[o];
   switch (a.t) {
     case 'tick':
       if (g.phase==='discuss' && Date.now() >= g.endsAt) { toChoose(g); return true; }
+      if (g.phase==='choose') {
+        if (g.foolSeat >= 0) { g.chooseEnds = Date.now() + CHOOSE_MS; return false; }
+        if (Date.now() >= g.chooseEnds) {
+          g.p.forEach(p => { if (!p.choice) p.choice = Math.random()<.5 ? 'f' : 'b'; p.ready = 'done'; });
+          g.log.push({k:'timeup'}); judge(g); return true;
+        }
+      }
       return false;
-    case 'take': {
-      const f = g.field[a.i];
-      if (g.phase!=='discuss' || me.tok<1 || !f || f.by!==-1 || f.up || g.foolSeat>=0) return false;
-      f.by = s; me.tok--; g.log.push({s, k:'take'}); checkFool(g); return true;
-    }
-    case 'ask': {
-      const f = g.field[a.i];
-      if (g.phase!=='discuss' || g.req || me.tok<1 || me.role==='ds' || !f || f.by!==o || me.seen.includes(a.i)) return false;
-      g.req = {from:s, i:a.i}; g.log.push({s, k:'ask'}); return true;
-    }
+    case 'draw':
+      if (!canAct(g, s) || !g.deck.length) return false;
+      { const c = g.deck.shift(); c.k[s] = true; g.hand[s].push(c); }
+      me.tok--; g.log.push({s, k:'draw'}); checkFool(g); return true;
+    case 'ask':
+      if (!canAct(g, s) || g.req || me.role==='ds' || !g.hand[o].length) return false;
+      g.req = {from:s}; g.log.push({s, k:'ask'}); return true;
     case 'cancel':
       if (!g.req || g.req.from!==s) return false;
       g.req = null; g.log.push({s, k:'cancel'}); return true;
-    case 'answer': {
-      if (!g.req || g.req.from!==o) return false;
-      if (a.ok && me.role==='ds') return false;
-      if (a.ok) { op.seen.push(g.req.i); op.tok--; g.shown = true; g.log.push({s, k:'ok'}); }
-      else g.log.push({s, k:'ng'});
-      g.req = null; checkFool(g); return true;
+    case 'give': {
+      if (!g.req || g.req.from!==o || me.role==='ds') return false;
+      const i = g.hand[s].findIndex(c => c.id===a.i);
+      if (i < 0) return false;
+      const [c] = g.hand[s].splice(i, 1); c.k[o] = true; g.hand[o].push(c);
+      op.tok--; g.given = true; g.req = null; g.log.push({s, k:'give'}); checkFool(g); return true;
     }
+    case 'refuse':
+      if (!g.req || g.req.from!==o) return false;
+      g.req = null; g.log.push({s, k:'ng'}); return true;
     case 'fool': {
-      const f = g.field[a.i];
-      if (g.foolSeat!==s || !f || f.by!==-1 || f.up) return false;
-      me.role = f.r; g.field[a.i] = {r:'fl', by:-1, up:true}; me.fooled = true; g.foolSeat = -1;
+      if (g.foolSeat!==s || !g.deck[a.i]) return false;
+      const [c] = g.deck.splice(a.i, 1);
+      me.role = c.r; me.fooled = true; g.up.push('fl'); g.foolSeat = -1;
       g.log.push({s, k:'fool'}); return true;
     }
     case 'ready':
@@ -271,11 +320,11 @@ function act(g, s, a){
       if (g.p[0].ready && g.p[1].ready) toChoose(g);
       return true;
     case 'choose':
-      if (g.phase!=='choose' || g.foolSeat>=0 || !['f','b'].includes(a.c)) return false;
-      me.choice = me.choice===a.c ? null : a.c;
-      return true;
+      if (g.phase!=='choose' || g.foolSeat>=0 || me.ready==='done' || !['f','b'].includes(a.c)) return false;
+      if (me.role==='gh' && a.c!=='f') return false;
+      me.choice = a.c; return true;
     case 'confirm':
-      if (g.phase!=='choose' || !me.choice) return false;
+      if (g.phase!=='choose' || !me.choice || g.foolSeat>=0) return false;
       me.ready = 'done';
       if (g.p[0].ready==='done' && g.p[1].ready==='done') judge(g);
       return true;
@@ -284,117 +333,107 @@ function act(g, s, a){
 }
 // what seat s may know
 function view(g, s){
-  const me = g.p[s], o = 1-s, op = g.p[o];
+  const me = g.p[s], o = 1-s, op = g.p[o], end = g.phase==='result';
   const v = {
     phase:g.phase, round:g.round, score:[g.score[s], g.score[o]],
-    remain: Math.max(0, g.endsAt - Date.now()),
-    me:{role:me.role, start:me.start, tok:me.tok, choice:me.choice, ready:me.ready, fooled:me.fooled},
-    op:{tok:op.tok, ready:op.ready==='done'?'done':!!op.ready, chosen:!!op.choice, fooled:op.fooled},
-    field: g.field.map((f,i) => ({
-      by: f.by===-1 ? null : f.by===s ? 'me' : 'op',
-      up: f.up,
-      r: (f.up || f.by===s || (f.by===o && me.seen.includes(i)) || g.phase==='result') ? f.r : null
-    })),
-    req: g.req ? {mine: g.req.from===s, i:g.req.i} : null,
+    remain: g.phase==='discuss' ? Math.max(0, g.endsAt-Date.now()) : g.phase==='choose' ? Math.max(0, g.chooseEnds-Date.now()) : 0,
+    me:{role:me.role, tok:me.tok, choice:me.choice, ready:me.ready, fooled:me.fooled, hand:g.hand[s].map(c => ({id:c.id, r:c.r}))},
+    op:{tok:op.tok, ready:op.ready==='done'?'done':!!op.ready, fooled:op.fooled, hand:g.hand[o].map(c => ({id:c.id, r:(c.k[s]||end)?c.r:null}))},
+    deck: g.deck.length, up: g.up.slice(),
+    canDraw: canAct(g, s) && g.deck.length>0,
+    canAsk: canAct(g, s) && !g.req && me.role!=='ds' && g.hand[o].length>0,
+    req: g.req ? {mine: g.req.from===s} : null,
     foolMe: g.foolSeat===s, foolOp: g.foolSeat===o,
-    log: g.log.slice(-30).map(e => ({...e, s: e.s===undefined ? -1 : e.s===s ? 0 : 1}))
+    log: g.log.slice(-30).map(e => ({k:e.k, s: e.s===undefined ? -1 : e.s===s ? 0 : 1}))
   };
-  if (g.phase==='result') v.res = {win:[g.res[s], g.res[o]], role:[me.role, op.role], start:[me.start, op.start], choice:[me.choice, op.choice]};
+  if (end) v.res = {win:[g.res[s], g.res[o]], role:[me.role, op.role], start:[me.start, op.start], choice:[me.choice, op.choice], deck:g.deck.map(c => c.r)};
   return v;
 }
 
 /* ---------- rendering ---------- */
 const fmt = ms => { const t = Math.ceil(ms/1000); return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`; };
-const toks = n => `<span class="tok" aria-label="コマ残り${n}個">${[0,1].map(i => `<i class="${i<n?'':'used'}"></i>`).join('')}</span>`;
+const toks = n => `<span class="tok" aria-label="トークン残り${n}個">${[0,1].map(i => `<i class="${i<n?'':'used'}"></i>`).join('')}</span>`;
 function logText(e, names){
   const who = e.s===0 ? names[0] : names[1];
   return ({
-    take:`${who}が場のカードを1枚引いた`, ask:`${who}が「見せて」と頼んだ`, cancel:`${who}が頼みを取り下げた`,
-    ok:`${who}がカードを見せた`, ng:`${who}が断った`, fool:`${who}は愚者だった！場のカードと交換した`,
-    foolwait:`${who}は愚者だった！場のカードと交換する`,
-    ready:`${who}が議論終了を提案`, unready:`${who}が議論終了を取り消し`, choose:'議論終了。行動を選んでください'
+    draw:`${who}が山札から1枚引いた`, ask:`${who}が「1枚ください」と頼んだ`, cancel:`${who}が頼みを取り下げた`,
+    give:`${who}がカードを1枚渡した`, ng:`${who}が断った`, fool:`${who}は愚者だった！山札のカードと交換した`,
+    foolwait:`${who}は愚者だった！山札のカードと交換する`,
+    ready:`${who}が決断へ進むことを提案`, unready:`${who}が提案を取り消し`, choose:'情報交換おわり。30秒で決断してください',
+    timeup:'時間切れ'
   })[e.k] || '';
 }
 function seatHTML(v, names){
-  const myTeam = team(v.me.role);
-  const phaseLab = {discuss:'議論中', choose:'行動を選ぶ', result:'結果'}[v.phase];
-  const remain = v.phase==='discuss' ? v.remain : 0;
-  let h = `<div class="bar"><span class="timer ${remain<30000&&v.phase==='discuss'?'low':''}" data-timer>${fmt(remain)}</span><span class="phase">第${v.round}戦・${phaseLab}<br>${names[0]} ${v.score[0]}勝 / ${names[1]} ${v.score[1]}勝</span><span class="sp"></span></div>`;
+  const myTeam = team(v.me.role), running = v.phase!=='result';
+  const phaseLab = {discuss:'情報交換', choose:'決断', result:'結果'}[v.phase];
+  let h = `<div class="bar"><span class="timer ${running&&v.remain<(v.phase==='choose'?10000:30000)?'low':''}" data-timer>${fmt(v.remain)}</span><span class="phase">第${v.round}戦・${phaseLab}<br>${names[0]} ${v.score[0]}勝 / ${names[1]} ${v.score[1]}勝</span><span class="sp"></span></div>`;
 
   // notices
-  if (v.foolMe) h += `<div class="notice"><b>あなたは愚者です。</b>双方のコマが尽き、見せ合いもありませんでした。場の残りカードから1枚選んで交換してください（光っているカード）。</div>`;
-  if (v.foolOp) h += `<div class="notice">${names[1]}は<b>愚者</b>でした。場のカードと交換するのを待っています。</div>`;
+  if (v.foolMe) h += `<div class="notice"><b>あなたは愚者です。</b>カードの受け渡しが一度もないまま、行動できる人がいなくなりました。山札から1枚選んで役職を交換してください（光っているカード）。</div>`;
+  if (v.foolOp) h += `<div class="notice">${names[1]}は<b>愚者</b>でした。山札のカードと交換するのを待っています。</div>`;
   if (v.req && !v.req.mine) {
     const ds = v.me.role==='ds';
-    h += `<div class="notice"><span>${names[1]}が、あなたの引いたカード（光っているもの）を見せてほしいと頼んでいます。</span>
-      <div class="act"><button class="pri" data-a="answer" data-ok="1" ${ds?'disabled':''}>見せる</button><button data-a="answer" data-ok="0">断る</button></div>
-      ${ds?'<small>人間不信は見せられません。必ず断ります。</small>':''}</div>`;
+    h += `<div class="notice"><span>${names[1]}が「手札を1枚ください」と頼んでいます。</span>
+      ${ds ? '<small>人間不信は渡せません。必ず断ります。</small>' : `<small>渡すカードを選んでください。</small><div class="cards">${v.me.hand.map(c => cardFace(c.r,'pick',`data-a="give" data-i="${c.id}" aria-label="${ROLES[c.r].n}を渡す"`,'button')).join('')}</div>`}
+      <div class="act"><button data-a="refuse">断る</button></div></div>`;
   }
   if (v.req && v.req.mine) h += `<div class="notice"><span>${names[1]}の返事を待っています…</span><div class="act"><button data-a="cancel">取り下げる</button></div></div>`;
 
   // opponent zone
-  const opIdx = v.field.map((f,i)=>[f,i]).filter(([f])=>f.by==='op');
-  const canAsk = v.phase==='discuss' && !v.req && v.me.tok>0 && v.me.role!=='ds';
-  h += `<div class="zone"><h3>${names[1]} ${toks(v.op.tok)} ${v.op.fooled?'<small>（愚者を交換済み）</small>':''}${v.phase==='discuss'&&v.op.ready?'<small>議論終了を提案中</small>':''}${v.phase==='choose'?`<small>${v.op.ready==='done'?'行動決定済み':'行動を選択中'}</small>`:''}</h3><div class="cards">`;
-  h += `${cardBack('役職','')}`;
-  h += opIdx.map(([f,i]) => {
-    const glow = v.req && v.req.mine && v.req.i===i ? 'pick' : '';
-    if (f.r) return cardFace(f.r, glow, 'title="見せてもらったカード"');
-    return canAsk ? cardBack('見せて', glow, 'button', `data-a="ask" data-i="${i}" aria-label="このカードを見せてと頼む"`) : cardBack('引いた札', glow);
-  }).join('') || '';
+  h += `<div class="zone"><h3>${names[1]} ${toks(v.op.tok)} ${v.op.fooled?'<small>（愚者を交換済み）</small>':''}${v.phase==='discuss'&&v.op.ready?'<small>決断へ進む提案中</small>':''}${v.phase==='choose'?`<small>${v.op.ready==='done'?'決断済み':'決断中'}</small>`:''}</h3><div class="cards">`;
+  h += cardBack('役職');
+  h += v.op.hand.map(c => c.r ? cardFace(c.r, '', 'title="あなたが知っているカード"') : cardBack('手札')).join('');
   h += `</div>`;
   if (v.phase==='discuss') {
-    const unseen = opIdx.some(([f]) => !f.r);
-    const why = !opIdx.length ? `${names[1]}が場のカードを引くと、そのカードに「見せて」ボタンが出ます（役職カードは見せてもらえません）。`
-      : !unseen ? ''
-      : v.me.role==='ds' ? '人間不信は「見せて」と頼めません。'
-      : v.me.tok<1 ? 'コマが残っていないので「見せて」と頼めません。'
-      : v.req ? '返事待ちの頼みがあるため、今は頼めません。'
-      : `${names[1]}が引いたカードの「見せて」を押すと頼めます（見せてもらえたらコマを1個使います）。`;
-    if (why) h += `<small class="muted">${why}</small>`;
+    if (v.canAsk) h += `<div class="act"><button data-a="ask">「1枚ください」と頼む（トークン1個）</button></div><small class="muted">断られたらトークンは減りません。</small>`;
+    else if (!v.req && !v.foolMe && !v.foolOp) {
+      const why = v.me.role==='ds' ? '人間不信は「ください」と頼めません。'
+        : v.me.tok<1 ? 'トークンが残っていません。'
+        : v.me.hand.length>=2 ? '手札が2枚なので、もう何もできません。'
+        : !v.op.hand.length ? `${names[1]}の手札がありません。` : '';
+      if (why) h += `<small class="muted">${why}</small>`;
+    }
   }
   h += `</div>`;
 
-  // field
-  const canTake = v.phase==='discuss' && v.me.tok>0 && !v.foolMe && !v.foolOp;
-  h += `<div class="zone"><h3>場のカード</h3><div class="cards">` + v.field.map((f,i) => {
-    if (f.up) return cardFace(f.r, '', 'title="公開された愚者"');
-    if (f.by) return `<div class="card gone">${f.by==='me'?'あなた':names[1]}が<br>引いた</div>`;
-    if (v.foolMe) return cardBack('交換', 'pick', 'button', `data-a="fool" data-i="${i}" aria-label="このカードと交換"`);
-    if (canTake) return cardBack('引く', '', 'button', `data-a="take" data-i="${i}" aria-label="このカードを引く（コマ1個）"`);
-    return cardBack('');
-  }).join('') + `</div></div>`;
+  // deck
+  h += `<div class="zone"><h3>山札 ${v.deck}枚</h3><div class="cards">`;
+  if (v.foolMe) h += Array.from({length:v.deck}, (_,i) => cardBack('交換', 'pick', 'button', `data-a="fool" data-i="${i}" aria-label="このカードと交換"`)).join('');
+  else h += v.deck ? cardBack(v.canDraw?'引く':'', '', v.canDraw?'button':'div', v.canDraw?'data-a="draw" aria-label="山札から1枚引く（トークン1個）"':'') : '<div class="card gone">なし</div>';
+  h += v.up.map(r => cardFace(r, '', 'title="公開された愚者"')).join('');
+  h += `</div>${v.canDraw?'<small class="muted">山札を押すと1枚引きます（トークン1個）。</small>':''}</div>`;
 
   // my zone
-  const myIdx = v.field.map((f,i)=>[f,i]).filter(([f])=>f.by==='me');
   h += `<div class="zone"><h3>あなた ${toks(v.me.tok)}</h3><div class="myrole">${cardFace(v.me.role,'big')}<div class="desc">
-    <div>あなたは<b>${ROLES[v.me.role].n}</b>（${myTeam==='w'?'人狼':'人間'}）${v.me.fooled?'<small>　※愚者から交換</small>':''}</div>
-    <div>${ROLES[v.me.role].d}</div><div><small class="muted">目的：${GOAL[myTeam]}</small></div></div></div>`;
-  if (myIdx.length) h += `<div class="cards">` + myIdx.map(([f,i]) => cardFace(f.r, v.req && !v.req.mine && v.req.i===i ? 'pick' : '', 'title="あなたが引いたカード"')).join('') + `</div>`;
-  h += `</div>`;
+    <div>あなたは<b>${ROLES[v.me.role].n}</b>（${TEAMN[myTeam]}）${v.me.fooled?'<small>　※愚者から交換</small>':''}</div>
+    <div>${ROLES[v.me.role].d}</div><div><small class="muted">目的：${GOAL[myTeam]}</small></div></div></div>
+    <h3>あなたの手札（情報カード）</h3><div class="cards">${v.me.hand.map(c => cardFace(c.r)).join('') || '<div class="card gone">なし</div>'}</div></div>`;
 
   // actions
   if (v.phase==='discuss') {
-    h += `<div class="act"><button data-a="ready" class="${v.me.ready?'pri':''}">${v.me.ready?'議論終了を取り消す':'議論を終える（両者で終了）'}</button></div>`;
+    h += `<div class="act"><button data-a="ready" class="${v.me.ready?'pri':''}">${v.me.ready?'提案を取り消す':'決断へ進む（両者で進行）'}</button></div>`;
   } else if (v.phase==='choose') {
-    const done = v.me.ready==='done';
-    h += `<div class="zone"><h3>行動カード</h3><div class="choose">
-      <button data-a="choose" data-c="f" class="${v.me.choice==='f'?'on':''}" ${done||v.foolMe||v.foolOp?'disabled':''}>表<br><small>留まる ／ 襲撃する</small></button>
-      <button data-a="choose" data-c="b" class="${v.me.choice==='b'?'on':''}" ${done||v.foolMe||v.foolOp?'disabled':''}>裏<br><small>立ち去る ／ 見逃す</small></button></div>
-      ${v.me.choice?`<small>あなたにとっては「<b>${ACT[myTeam][v.me.choice]}</b>」です。</small>`:''}
-      <div class="act"><button class="pri" data-a="confirm" ${!v.me.choice||done?'disabled':''}>${done?`決定済み（${names[1]}を待っています）`:'この行動で決定'}</button></div></div>`;
+    const done = v.me.ready==='done', lock = done || v.foolMe || v.foolOp, gh = v.me.role==='gh';
+    h += `<div class="zone"><h3>決断カード</h3><div class="choose">
+      <button data-a="choose" data-c="f" class="${v.me.choice==='f'?'on':''}" ${lock?'disabled':''}>表<br><small>留まる ／ 襲撃する</small></button>
+      <button data-a="choose" data-c="b" class="${v.me.choice==='b'?'on':''}" ${lock||gh?'disabled':''}>裏<br><small>立ち去る ／ 見逃す</small></button></div>
+      ${gh?'<small>幽霊は「留まる」しか選べません。</small>':''}
+      ${v.me.choice?`<small>あなたにとっては「<b>${ACT[myTeam][v.me.choice]}</b>」です。時間切れになると、選んでいる方で決定します。</small>`:'<small>時間切れまでに選ばないと、ランダムで決まります。</small>'}
+      <div class="act"><button class="pri" data-a="confirm" ${!v.me.choice||lock?'disabled':''}>${done?`決定済み（${names[1]}を待っています）`:'この決断で決定'}</button></div></div>`;
   }
   h += `<div class="log">${v.log.slice().reverse().map(e => `<div>${esc(logText(e, names))}</div>`).join('')}</div>`;
   return h;
 }
 function resultHTML(v, names, again){
   const r = v.res;
+  const hands = [v.me.hand, v.op.hand];
   const col = i => `<div class="rp"><div>${names[i]}</div>${cardFace(r.role[i],'big')}
     ${r.start[i]!==r.role[i]?'<small>（愚者から交換）</small>':''}
-    <div>${ACT[team(r.role[i])][r.choice[i]]}</div><div class="${r.win[i]?'win':'lose'}">${r.win[i]?'勝利':'敗北'}</div></div>`;
+    <div>${ACT[team(r.role[i])][r.choice[i]]}</div><div class="${r.win[i]?'win':'lose'}">${r.win[i]?'勝利':'敗北'}</div>
+    <small class="muted">手札</small><div class="cards">${hands[i].map(c => cardFace(c.r,'','style="width:44px;font-size:9px"')).join('') || '<small>なし</small>'}</div></div>`;
   const both = r.win[0]&&r.win[1] ? '二人とも勝利' : !r.win[0]&&!r.win[1] ? '二人とも敗北' : `${names[r.win[0]?0:1]}の勝利`;
   return `<div class="box"><h2>${both}</h2><div class="rgrid">${col(0)}${col(1)}</div>
-    <div><small class="muted">場のカード</small><div class="cards">${v.field.map(f => cardFace(f.r,'','style="width:52px;font-size:10px"')).join('')}</div></div>
+    <div><small class="muted">残りの山札</small><div class="cards">${r.deck.map(x => cardFace(x,'','style="width:44px;font-size:9px"')).join('') || '<small>なし</small>'}</div></div>
     <div>通算：${names[0]} ${v.score[0]}勝 ／ ${names[1]} ${v.score[1]}勝</div>
     <div class="act">${again?'<button class="pri" data-a="next">もう一戦</button>':`<span class="muted">ホストが次の対戦を始めるのを待っています…</span>`}<button class="ghost" data-a="quit">タイトルへ</button></div></div>`;
 }
@@ -403,8 +442,9 @@ function resultHTML(v, names, again){
 const $ = id => document.getElementById(id);
 const gameEl = $('game'), resEl = $('result');
 let mode = null, G = null, timerIv = null;
-let net = {peer:null, conn:null, seat:0, view:null, deadline:0, chat:[]};
+let net = {peer:null, conn:null, view:null, deadline:0, chat:[]};
 const open = [false,false], closeT = [0,0];
+const opts = () => ({secs:+$('secs').value, sp:$('special').value});
 
 function show(which){
   $('lobby').classList.toggle('hide', which!=='lobby');
@@ -414,36 +454,34 @@ function show(which){
 
 // local mode
 function startLocal(prev){
-  mode = 'local'; G = prev && prev.p ? prev : newGame(null, +$('secs').value);
+  mode = 'local'; G = prev && prev.v===2 ? prev : newGame(null, opts());
   gameEl.className = 'local'; show('game');
   gameEl.innerHTML = `<div class="seatWrap top" id="sw1"></div><div class="seatWrap" id="sw0"></div>`;
   clearInterval(timerIv); timerIv = setInterval(() => { if (act(G, 0, {t:'tick'})) renderLocal(); else updTimers(); }, 250);
   renderLocal();
 }
-const LNAMES = [['あなた','向かいの人'],['あなた','向かいの人']];
+const LNAMES = ['あなた','向かいの人'];
 function renderLocal(){
   if (mode!=='local') return;
   for (const s of [0,1]) {
     const v = view(G, s), el = $('sw'+s);
     const pname = s===0 ? '手前のプレイヤー' : '奥のプレイヤー';
     let pub = '';
-    if (v.req && !v.req.mine) pub = '相手から「見せて」と頼まれています。画面を開いて答えてください。';
+    if (v.req && !v.req.mine) pub = '相手から「1枚ください」と頼まれています。画面を開いて答えてください。';
     else if (v.foolMe) pub = '画面を開いて操作してください。';
-    else if (v.phase==='choose' && v.me.ready!=='done') pub = '行動を選んでください。';
+    else if (v.phase==='choose' && v.me.ready!=='done') pub = '決断してください。';
     if (open[s] && v.phase!=='result') {
-      el.innerHTML = `<div class="seat">${seatHTML(v, LNAMES[s])}<div class="act"><button data-a="close" data-s="${s}">画面を隠す</button></div></div>`;
+      el.innerHTML = `<div class="seat">${seatHTML(v, LNAMES)}<div class="act"><button data-a="close">画面を隠す</button></div></div>`;
     } else {
-      const remain = v.phase==='discuss' ? v.remain : 0;
-      el.innerHTML = `<div class="cover"><div class="bar"><span class="who">${pname}</span><span class="sp"></span><span class="timer ${remain<30000&&v.phase==='discuss'?'low':''}" data-timer>${fmt(remain)}</span></div>
-        <div class="muted">コマ：自分 ${v.me.tok} ／ 相手 ${v.op.tok}　${v.phase==='discuss'?'議論中':v.phase==='choose'?'行動選択中':''}</div>
+      el.innerHTML = `<div class="cover"><div class="bar"><span class="who">${pname}</span><span class="sp"></span><span class="timer" data-timer>${fmt(v.remain)}</span></div>
+        <div class="muted">トークン：自分 ${v.me.tok} ／ 相手 ${v.op.tok}　手札：自分 ${v.me.hand.length} ／ 相手 ${v.op.hand.length}　${v.phase==='discuss'?'情報交換中':v.phase==='choose'?'決断中':''}</div>
         ${pub?`<div class="notice">${pub}</div>`:''}
-        <div class="act"><button class="pri" data-a="open" data-s="${s}">自分の画面を開く</button></div>
+        <div class="act"><button class="pri" data-a="open">自分の画面を開く</button></div>
         <small class="muted">開く前に、相手に画面を見ないよう伝えてください。</small></div>`;
     }
   }
   if (G.phase==='result') {
-    const v = view(G, 0);
-    resEl.innerHTML = resultHTML(v, ['手前の人','奥の人'], true); resEl.classList.remove('hide');
+    resEl.innerHTML = resultHTML(view(G, 0), ['手前の人','奥の人'], true); resEl.classList.remove('hide');
   } else resEl.classList.add('hide');
   window.claude?.hot?.snapshot?.(() => ({G}));
 }
@@ -451,12 +489,11 @@ function poke(s){ clearTimeout(closeT[s]); closeT[s] = setTimeout(() => { open[s
 
 // timers (without full rerender)
 function updTimers(){
-  let remain;
-  if (mode==='local') remain = Math.max(0, G.endsAt - Date.now());
-  else if (net.view) remain = Math.max(0, net.deadline - Date.now());
+  let remain, phase;
+  if (mode==='local') { const v = view(G, 0); remain = v.remain; phase = v.phase; }
+  else if (net.view) { remain = Math.max(0, net.deadline - Date.now()); phase = net.view.phase; }
   else return;
-  const discuss = (mode==='local' ? G.phase : net.view.phase)==='discuss';
-  document.querySelectorAll('[data-timer]').forEach(t => { t.textContent = fmt(discuss?remain:0); t.classList.toggle('low', discuss && remain<30000); });
+  document.querySelectorAll('[data-timer]').forEach(t => { t.textContent = fmt(remain); t.classList.toggle('low', phase!=='result' && remain<(phase==='choose'?10000:30000)); });
 }
 
 // online mode
@@ -473,8 +510,8 @@ function host(){
   peer.on('error', e => netMsg('接続エラー: ' + (e.type||e) + '（同じ端末モードなら遊べます）', true));
   peer.on('connection', c => {
     if (net.conn) { c.on('open', () => c.close()); return; }
-    net.conn = c; net.seat = 0;
-    c.on('open', () => { mode = 'host'; G = newGame(null, +$('secs').value); startNetUI(); pushViews(); });
+    net.conn = c;
+    c.on('open', () => { mode = 'host'; G = newGame(null, opts()); startNetUI(); pushViews(); });
     c.on('data', d => onHostData(d));
     c.on('close', lost);
   });
@@ -487,13 +524,13 @@ function join(){
   const peer = new Peer(); net.peer = peer;
   peer.on('error', e => netMsg(e.type==='peer-unavailable' ? 'その部屋は見つかりません。' : '接続エラー: ' + (e.type||e), true));
   peer.on('open', () => {
-    const c = peer.connect(PFX + code, {reliable:true, serialization:'json'}); net.conn = c; net.seat = 1;
+    const c = peer.connect(PFX + code, {reliable:true, serialization:'json'}); net.conn = c;
     c.on('open', () => { mode = 'guest'; startNetUI(); });
     c.on('data', d => onGuestData(d));
     c.on('close', lost);
   });
 }
-function lost(){ if (mode==='host'||mode==='guest') { alertBox('相手との接続が切れました。'); } }
+function lost(){ if (mode==='host'||mode==='guest') alertBox('相手との接続が切れました。'); }
 function alertBox(t){ resEl.innerHTML = `<div class="box"><h2>${esc(t)}</h2><div class="act"><button class="pri" data-a="quit">タイトルへ</button></div></div>`; resEl.classList.remove('hide'); }
 function startNetUI(){
   gameEl.className = ''; show('game');
@@ -510,10 +547,7 @@ function pushViews(){
 function onHostData(d){
   if (!d || typeof d!=='object') return;
   if (d.t==='chat' && typeof d.x==='string') return addChat(1, d.x.slice(0,200));
-  if (d.t==='act' && d.a && typeof d.a==='object') {
-    if (d.a.t==='next') return;
-    if (act(G, 1, d.a)) pushViews();
-  }
+  if (d.t==='act' && d.a && typeof d.a==='object' && d.a.t!=='next' && d.a.t!=='tick') { if (act(G, 1, d.a)) pushViews(); }
 }
 function onGuestData(d){
   if (!d || typeof d!=='object') return;
@@ -529,32 +563,32 @@ function renderNet(v){
 
 function quit(){
   try { net.conn?.close(); net.peer?.destroy(); } catch(e) {}
-  net = {peer:null, conn:null, seat:0, view:null, deadline:0, chat:[]}; mode = null; G = null; open[0]=open[1]=false;
+  net = {peer:null, conn:null, view:null, deadline:0, chat:[]}; mode = null; G = null; open[0]=open[1]=false;
   window.claude?.hot?.snapshot?.(() => ({}));
   netMsg(''); show('lobby');
 }
 
 // one click handler for all game buttons
+const mk = (a, b) => ({t:a, i: b.dataset.i!==undefined ? +b.dataset.i : undefined, c: b.dataset.c});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const a = b.dataset.a;
   if (a==='quit') return quit();
   if (mode==='local') {
-    if (a==='next') { G = newGame(G, G.secs); open[0]=open[1]=false; return renderLocal(); }
+    if (a==='next') { G = newGame(G, G.opt); open[0]=open[1]=false; return renderLocal(); }
     const s = +b.closest('.seatWrap')?.id.slice(2);
+    if (isNaN(s)) return;
     if (a==='open') { open[s] = true; open[1-s] = false; poke(s); return renderLocal(); }
     if (a==='close') { open[s] = false; return renderLocal(); }
-    if (isNaN(s)) return;
     poke(s);
     if (act(G, s, mk(a, b))) renderLocal();
   } else if (mode==='host') {
-    if (a==='next') { G = newGame(G, G.secs); return pushViews(); }
+    if (a==='next') { G = newGame(G, G.opt); return pushViews(); }
     if (act(G, 0, mk(a, b))) pushViews();
   } else if (mode==='guest') {
     net.conn.send({t:'act', a:mk(a, b)});
   }
 });
-const mk = (a, b) => ({t:a, i: b.dataset.i!==undefined ? +b.dataset.i : undefined, ok: b.dataset.ok==='1', c: b.dataset.c});
 
 $('bLocal').addEventListener('click', () => startLocal());
 $('bHost').addEventListener('click', host);
@@ -565,7 +599,7 @@ $('code').addEventListener('keydown', e => { if (e.key==='Enter') join(); });
 window.addEventListener('load', () => { if (!canOnline() || window.claude) { $('online').classList.add('hide'); $('noOnline').classList.remove('hide'); } });
 
 // restore a local game after a page refresh
-const boot = d => { if (d && d.G && d.G.p) { d.G.endsAt = Math.max(d.G.endsAt, Date.now()); startLocal(d.G); } };
+const boot = d => { if (d && d.G && d.G.v===2) { d.G.endsAt = Math.max(d.G.endsAt, Date.now()); if (d.G.phase==='choose') d.G.chooseEnds = Math.max(d.G.chooseEnds, Date.now()+CHOOSE_MS); startLocal(d.G); } };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 }
 </script>
