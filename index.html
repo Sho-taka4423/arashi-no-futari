@@ -342,7 +342,18 @@ function seatHTML(v, names){
     if (f.r) return cardFace(f.r, glow, 'title="見せてもらったカード"');
     return canAsk ? cardBack('見せて', glow, 'button', `data-a="ask" data-i="${i}" aria-label="このカードを見せてと頼む"`) : cardBack('引いた札', glow);
   }).join('') || '';
-  h += `</div></div>`;
+  h += `</div>`;
+  if (v.phase==='discuss') {
+    const unseen = opIdx.some(([f]) => !f.r);
+    const why = !opIdx.length ? `${names[1]}が場のカードを引くと、そのカードに「見せて」ボタンが出ます（役職カードは見せてもらえません）。`
+      : !unseen ? ''
+      : v.me.role==='ds' ? '人間不信は「見せて」と頼めません。'
+      : v.me.tok<1 ? 'コマが残っていないので「見せて」と頼めません。'
+      : v.req ? '返事待ちの頼みがあるため、今は頼めません。'
+      : `${names[1]}が引いたカードの「見せて」を押すと頼めます（見せてもらえたらコマを1個使います）。`;
+    if (why) h += `<small class="muted">${why}</small>`;
+  }
+  h += `</div>`;
 
   // field
   const canTake = v.phase==='discuss' && v.me.tok>0 && !v.foolMe && !v.foolOp;
