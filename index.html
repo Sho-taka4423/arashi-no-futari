@@ -91,6 +91,31 @@ button.card{cursor:pointer}
 .log div{margin:1px 0}
 .cover{display:grid;gap:8px;padding:12px 14px;max-width:900px;margin:auto;width:100%}
 .cover .who{font:800 20px "Shippori Mincho B1",serif}
+/* reveal */
+.reveal{display:grid;justify-items:center;text-align:center;gap:10px;padding:8px 0 16px}
+.reveal h2{font-size:clamp(30px,6vw,44px)}
+.reveal h2 span{display:block;font-size:1.4em;color:var(--moon);margin-top:4px}
+.reveal.t-w h2 span{color:var(--red)}
+.reveal.t-g h2 span{color:#9fb7c4}
+.reveal .dealt{display:grid;justify-items:center;gap:4px}
+.flip{width:150px;aspect-ratio:5/7;perspective:900px}
+.flip .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:flip .9s 1.6s both}
+.flip .card{position:absolute;inset:0;width:100%;font-size:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip .f{transform:rotateY(180deg)}
+.rp .flip{width:110px}
+@keyframes flip{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+.rv{animation:fadeUp .7s both}
+.d1{animation-delay:.1s}.d2{animation-delay:.8s}.d3{animation-delay:2.5s}.d4{animation-delay:3s}.d5{animation-delay:3.5s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.noanim *{animation:none!important}.noanim .flip .in{transform:rotateY(180deg)}
+.story{font-family:"Shippori Mincho B1",serif;font-size:17px;color:var(--moon)}
+.banner{position:sticky;top:0;height:0;z-index:3;pointer-events:none}
+.banner div{position:absolute;left:0;right:0;top:0;height:var(--bh,100dvh);display:grid;place-content:center;justify-items:center;gap:6px;background:#000a;animation:ban 2.6s forwards}
+#game.local .banner div{--bh:50dvh}
+.banner b{font:800 clamp(34px,7vw,56px)/1.1 "Shippori Mincho B1",serif;color:var(--ink);text-shadow:0 2px 20px #000}
+.banner small{color:var(--moon)}
+@keyframes ban{0%{opacity:0;transform:scale(1.08)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.reveal *,.rp *,.story,#result h2{animation:none!important}.flip .in{transform:rotateY(180deg)}.banner div{animation-duration:2.6s;animation-name:none;opacity:0}}
 
 /* result */
 #result{position:fixed;inset:0;background:#000c;display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
@@ -238,10 +263,10 @@ function newGame(prev, opt){
   const hand = [[d.shift()],[d.shift()]];
   hand[0][0].k[0] = true; hand[1][0].k[1] = true;
   return {
-    v:2, opt, phase:'discuss', endsAt:Date.now()+opt.secs*1000, chooseEnds:0, round:(prev?.round||0)+1,
+    v:2, opt, phase:'deal', endsAt:0, chooseEnds:0, round:(prev?.round||0)+1,
     score: prev?.score || [0,0],
     deck:d, hand, up:[],
-    p: [0,1].map(i => ({role:roles[i], start:roles[i], tok:2, choice:null, ready:false, fooled:false})),
+    p: [0,1].map(i => ({role:roles[i], start:roles[i], tok:2, choice:null, ready:false, fooled:false, seen:false})),
     req:null, given:false, foolSeat:-1, log:[], res:null
   };
 }
@@ -278,6 +303,11 @@ const canAct = (g, s) => g.phase==='discuss' && g.p[s].tok>=1 && g.hand[s].lengt
 function act(g, s, a){
   const me = g.p[s], o = 1-s, op = g.p[o];
   switch (a.t) {
+    case 'seen':
+      if (g.phase!=='deal' || me.seen) return false;
+      me.seen = true;
+      if (g.p[0].seen && g.p[1].seen) { g.phase = 'discuss'; g.endsAt = Date.now() + g.opt.secs*1000; g.log.push({k:'start'}); }
+      return true;
     case 'tick':
       if (g.phase==='discuss' && Date.now() >= g.endsAt) { toChoose(g); return true; }
       if (g.phase==='choose') {
@@ -336,9 +366,9 @@ function view(g, s){
   const me = g.p[s], o = 1-s, op = g.p[o], end = g.phase==='result';
   const v = {
     phase:g.phase, round:g.round, score:[g.score[s], g.score[o]],
-    remain: g.phase==='discuss' ? Math.max(0, g.endsAt-Date.now()) : g.phase==='choose' ? Math.max(0, g.chooseEnds-Date.now()) : 0,
-    me:{role:me.role, tok:me.tok, choice:me.choice, ready:me.ready, fooled:me.fooled, hand:g.hand[s].map(c => ({id:c.id, r:c.r}))},
-    op:{tok:op.tok, ready:op.ready==='done'?'done':!!op.ready, fooled:op.fooled, hand:g.hand[o].map(c => ({id:c.id, r:(c.k[s]||end)?c.r:null}))},
+    remain: g.phase==='deal' ? g.opt.secs*1000 : g.phase==='discuss' ? Math.max(0, g.endsAt-Date.now()) : g.phase==='choose' ? Math.max(0, g.chooseEnds-Date.now()) : 0,
+    me:{role:me.role, tok:me.tok, choice:me.choice, ready:me.ready, fooled:me.fooled, seen:me.seen, hand:g.hand[s].map(c => ({id:c.id, r:c.r}))},
+    op:{tok:op.tok, seen:op.seen, ready:op.ready==='done'?'done':!!op.ready, fooled:op.fooled, hand:g.hand[o].map(c => ({id:c.id, r:(c.k[s]||end)?c.r:null}))},
     deck: g.deck.length, up: g.up.slice(),
     canDraw: canAct(g, s) && g.deck.length>0,
     canAsk: canAct(g, s) && !g.req && me.role!=='ds' && g.hand[o].length>0,
@@ -360,13 +390,25 @@ function logText(e, names){
     give:`${who}がカードを1枚渡した`, ng:`${who}が断った`, fool:`${who}は愚者だった！山札のカードと交換した`,
     foolwait:`${who}は愚者だった！山札のカードと交換する`,
     ready:`${who}が決断へ進むことを提案`, unready:`${who}が提案を取り消し`, choose:'情報交換おわり。30秒で決断してください',
-    timeup:'時間切れ'
+    timeup:'時間切れ', start:'情報交換スタート'
   })[e.k] || '';
 }
-function seatHTML(v, names){
+function seatHTML(v, names, anim){
   const myTeam = team(v.me.role), running = v.phase!=='result';
-  const phaseLab = {discuss:'情報交換', choose:'決断', result:'結果'}[v.phase];
+  const phaseLab = {deal:'役職の確認', discuss:'情報交換', choose:'決断', result:'結果'}[v.phase];
   let h = `<div class="bar"><span class="timer ${running&&v.remain<(v.phase==='choose'?10000:30000)?'low':''}" data-timer>${fmt(v.remain)}</span><span class="phase">第${v.round}戦・${phaseLab}<br>${names[0]} ${v.score[0]}勝 / ${names[1]} ${v.score[1]}勝</span><span class="sp"></span></div>`;
+  if (v.phase==='deal') {
+    const tm = team(v.me.role);
+    return h + `<div class="reveal ${anim?'':'noanim'} t-${tm}">
+      <p class="rv d1">嵐の夜。山小屋で、見知らぬ誰かと二人きり。</p>
+      <p class="rv d2">あなたの正体は……</p>
+      <div class="flip"><div class="in">${cardBack('','b')}${cardFace(v.me.role,'f')}</div></div>
+      <h2 class="rv d3">あなたは<span>${ROLES[v.me.role].n}</span></h2>
+      <p class="rv d4"><b>${TEAMN[tm]}</b>　目的：${GOAL[tm]}<br><small class="muted">${ROLES[v.me.role].d}</small></p>
+      <div class="rv d5 dealt"><small class="muted">配られた情報カード</small><div class="cards">${v.me.hand.map(c => cardFace(c.r)).join('')}</div></div>
+      <div class="rv d5">${v.me.seen ? `<span class="muted">${names[1]}が確認するのを待っています…</span>` : '<button class="pri" data-a="seen">確認した</button>'}</div>
+    </div>`;
+  }
 
   // notices
   if (v.foolMe) h += `<div class="notice"><b>あなたは愚者です。</b>カードの受け渡しが一度もないまま、行動できる人がいなくなりました。山札から1枚選んで役職を交換してください（光っているカード）。</div>`;
@@ -424,15 +466,28 @@ function seatHTML(v, names){
   h += `<div class="log">${v.log.slice().reverse().map(e => `<div>${esc(logText(e, names))}</div>`).join('')}</div>`;
   return h;
 }
+function story(r){
+  const t = r.role.map(team), c = r.choice, has = x => t.includes(x), i = x => t.indexOf(x);
+  if (has('g')) { const o = 1-i('g');
+    if (t[o]==='h') return c[o]==='b' ? '人間は幽霊に怯え、嵐の中へ飛び出していった。幽霊の思うつぼだ。' : '人間は幽霊の正体を見抜き、静かに朝を待った。';
+    if (t[o]==='w') return c[o]==='f' ? '人狼が襲いかかったのは幽霊だった。牙はむなしく空を切った。' : '人狼は幽霊を相手にせず、夜をやり過ごした。';
+  }
+  if (t[0]==='h' && t[1]==='h') return c[0]==='f'&&c[1]==='f' ? '二人は身を寄せ合い、無事に嵐の夜を越えた。' : '小屋を出た者は外をうろつく人狼に見つかり、二人とも夜を越えられなかった。';
+  if (t[0]==='w' && t[1]==='w') return c[0]==='b'&&c[1]==='b' ? '二匹の人狼は互いを見逃し、夜の森へ消えていった。' : '人狼同士の共食いが始まり、どちらも生き残れなかった。';
+  const h = i('h'), w = i('w');
+  if (c[h]==='f' && c[w]==='f') return '人狼が牙をむいた。小屋に留まった人間に、逃げ場はなかった。';
+  if (c[h]==='b') return '人間は嵐の中へ逃げ出し、人狼の手を逃れた。';
+  return '人狼は牙を隠したまま朝を迎えた。人間は生き延びた。';
+}
 function resultHTML(v, names, again){
   const r = v.res;
   const hands = [v.me.hand, v.op.hand];
-  const col = i => `<div class="rp"><div>${names[i]}</div>${cardFace(r.role[i],'big')}
+  const col = i => `<div class="rp"><div>${names[i]}</div><div class="flip"><div class="in" style="animation-delay:${.4+i*.7}s">${cardBack('','b')}${cardFace(r.role[i],'f')}</div></div>
     ${r.start[i]!==r.role[i]?'<small>（愚者から交換）</small>':''}
-    <div>${ACT[team(r.role[i])][r.choice[i]]}</div><div class="${r.win[i]?'win':'lose'}">${r.win[i]?'勝利':'敗北'}</div>
+    <div>${ACT[team(r.role[i])][r.choice[i]]}</div><div class="rv ${r.win[i]?'win':'lose'}" style="animation-delay:2.4s">${r.win[i]?'勝利':'敗北'}</div>
     <small class="muted">手札</small><div class="cards">${hands[i].map(c => cardFace(c.r,'','style="width:44px;font-size:9px"')).join('') || '<small>なし</small>'}</div></div>`;
   const both = r.win[0]&&r.win[1] ? '二人とも勝利' : !r.win[0]&&!r.win[1] ? '二人とも敗北' : `${names[r.win[0]?0:1]}の勝利`;
-  return `<div class="box"><h2>${both}</h2><div class="rgrid">${col(0)}${col(1)}</div>
+  return `<div class="box"><div class="rgrid">${col(0)}${col(1)}</div><p class="story rv" style="animation-delay:2.2s;margin:0">${story(r)}</p><h2 class="rv" style="animation-delay:2.6s">${both}</h2>
     <div><small class="muted">残りの山札</small><div class="cards">${r.deck.map(x => cardFace(x,'','style="width:44px;font-size:9px"')).join('') || '<small>なし</small>'}</div></div>
     <div>通算：${names[0]} ${v.score[0]}勝 ／ ${names[1]} ${v.score[1]}勝</div>
     <div class="act">${again?'<button class="pri" data-a="next">もう一戦</button>':`<span class="muted">ホストが次の対戦を始めるのを待っています…</span>`}<button class="ghost" data-a="quit">タイトルへ</button></div></div>`;
@@ -452,6 +507,22 @@ function show(which){
   if (which==='lobby') { resEl.classList.add('hide'); clearInterval(timerIv); }
 }
 
+// client-side presentation state: phase banners and the one-time role reveal
+const lastPh = {}, ban = {}, seenAnim = new Set();
+const BAN = {discuss:['情報交換 開始','相手の正体を見抜け'], choose:['決断の時','30秒で行動を選べ']};
+function banner(key, phase){
+  if (lastPh[key] !== undefined && lastPh[key] !== phase && BAN[phase]) ban[key] = {ph:phase, t:Date.now()};
+  lastPh[key] = phase;
+  const b = ban[key], el = b && b.ph===phase ? Date.now()-b.t : 1e9;
+  return el < 2600 ? `<div class="banner"><div style="animation-delay:-${el}ms"><b>${BAN[phase][0]}</b><small>${BAN[phase][1]}</small></div></div>` : '';
+}
+function firstSee(key, v){
+  if (v.phase!=='deal' || v.me.seen) return false;
+  const k = key + ':' + v.round + ':' + (mode==='local' ? G.p[+key.slice(1)].start : v.me.role);
+  if (seenAnim.has(k)) return false;
+  seenAnim.add(k); return true;
+}
+
 // local mode
 function startLocal(prev){
   mode = 'local'; G = prev && prev.v===2 ? prev : newGame(null, opts());
@@ -467,13 +538,14 @@ function renderLocal(){
     const v = view(G, s), el = $('sw'+s);
     const pname = s===0 ? '手前のプレイヤー' : '奥のプレイヤー';
     let pub = '';
-    if (v.req && !v.req.mine) pub = '相手から「1枚ください」と頼まれています。画面を開いて答えてください。';
+    if (v.phase==='deal') pub = v.me.seen ? '相手が役職を確認するのを待っています。' : '画面を開いて、自分の役職を確認してください。';
+    else if (v.req && !v.req.mine) pub = '相手から「1枚ください」と頼まれています。画面を開いて答えてください。';
     else if (v.foolMe) pub = '画面を開いて操作してください。';
     else if (v.phase==='choose' && v.me.ready!=='done') pub = '決断してください。';
     if (open[s] && v.phase!=='result') {
-      el.innerHTML = `<div class="seat">${seatHTML(v, LNAMES)}<div class="act"><button data-a="close">画面を隠す</button></div></div>`;
+      el.innerHTML = banner('L'+s, v.phase) + `<div class="seat">${seatHTML(v, LNAMES, firstSee('L'+s, v))}<div class="act"><button data-a="close">画面を隠す</button></div></div>`;
     } else {
-      el.innerHTML = `<div class="cover"><div class="bar"><span class="who">${pname}</span><span class="sp"></span><span class="timer" data-timer>${fmt(v.remain)}</span></div>
+      el.innerHTML = banner('L'+s, v.phase) + `<div class="cover"><div class="bar"><span class="who">${pname}</span><span class="sp"></span><span class="timer" data-timer>${fmt(v.remain)}</span></div>
         <div class="muted">トークン：自分 ${v.me.tok} ／ 相手 ${v.op.tok}　手札：自分 ${v.me.hand.length} ／ 相手 ${v.op.hand.length}　${v.phase==='discuss'?'情報交換中':v.phase==='choose'?'決断中':''}</div>
         ${pub?`<div class="notice">${pub}</div>`:''}
         <div class="act"><button class="pri" data-a="open">自分の画面を開く</button></div>
@@ -556,7 +628,7 @@ function onGuestData(d){
 }
 function renderNet(v){
   net.view = v; net.deadline = Date.now() + v.remain;
-  $('netSeat').innerHTML = seatHTML(v, ['あなた','相手']);
+  $('netSeat').innerHTML = banner('N', v.phase) + seatHTML(v, ['あなた','相手'], firstSee('N', v));
   if (v.phase==='result') { resEl.innerHTML = resultHTML(v, ['あなた','相手'], mode==='host'); resEl.classList.remove('hide'); }
   else resEl.classList.add('hide');
 }
