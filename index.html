@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>疑心暗鬼の小屋</title>
+<title>嵐の夜のふたり</title>
 <meta name="claude:search" content="二人用の正体隠匿・人狼系カードゲームをブラウザで遊べるページ。役職カードを1枚ずつ引き、2分半の議論の間に場のカードを引いたり見せ合いを頼んだりして、最後に留まるか立ち去るかを選ぶ。夜の山小屋をイメージした暗い色調で、同じ端末で向かい合って遊ぶモードとオンライン対戦モードがある。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
@@ -133,7 +133,7 @@ button.card{cursor:pointer}
       <g fill="#ff4d55"><circle cx="196" cy="300" r="3"/><circle cx="208" cy="300" r="3"/><circle cx="702" cy="318" r="2.6"/><circle cx="712" cy="318" r="2.6"/></g>
     </svg>
     <div class="t">
-      <h1>疑心暗鬼の小屋</h1>
+      <h1>嵐の夜のふたり</h1>
       <p>嵐の夜、山小屋に二人きり。相手は人間か、それとも人狼か。</p>
     </div>
   </div>
@@ -170,7 +170,7 @@ button.card{cursor:pointer}
         <tr><td>人間 × 人狼</td><td>人間が留まり人狼が襲撃したときだけ人狼の勝ち。それ以外は人間の勝ち</td></tr>
         <tr><td>人狼 × 人狼</td><td>二人とも見逃せば二人とも勝ち。それ以外は二人とも負け</td></tr>
       </table>
-      <p class="muted"><small>市販品の説明書ではなく、公開されている紹介・インスト情報をもとにしたルールです。</small></p>
+      <p class="muted"><small>このゲームは、Tea Party（ギユ・ゆり）による二人用人狼『疑心暗鬼の小屋』のルールを参考にした非公式のファンメイドです。公式とは関係ありません。ルールは公開されている紹介・インスト情報をもとにしています。本物のゲームは <a href="https://booth.pm/ja/items/2010910" style="color:var(--moon)">BOOTH</a> で購入できます。</small></p>
     </div>
   </div>
 </section>
@@ -452,7 +452,7 @@ function updTimers(){
 function canOnline(){ return typeof window.Peer === 'function' && typeof RTCPeerConnection === 'function'; }
 function netMsg(t, err){ const m = $('netMsg'); m.textContent = t; m.className = err ? 'err' : 'muted'; }
 function rid(){ const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return Array.from({length:5},()=>c[Math.floor(Math.random()*c.length)]).join(''); }
-const PFX = 'gishin-koya-';
+const PFX = 'arashi-futari-';
 function host(){
   if (!canOnline()) return netMsg('オンライン機能を読み込めませんでした。', true);
   const code = rid();
